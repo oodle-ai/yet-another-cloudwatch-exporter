@@ -338,10 +338,17 @@ var SupportedServices = serviceConfigs{
 		ResourceFilters: []*string{
 			aws.String("elasticache:cluster"),
 			aws.String("elasticache:serverlesscache"),
+			aws.String("elasticache:replicationgroup"),
 		},
 		DimensionRegexps: []*regexp.Regexp{
 			regexp.MustCompile("cluster:(?P<CacheClusterId>[^/]+)"),
 			regexp.MustCompile("serverlesscache:(?P<clusterId>[^/]+)"),
+			// Some metrics, such as
+			// DatabaseCapacityUsageCountedForEvictPercentage, are published
+			// for the replication group only. Without this regexp, a job
+			// with search tags drops them, and other jobs write them
+			// without the tags of the replication group.
+			regexp.MustCompile("replicationgroup:(?P<ReplicationGroupId>[^/]+)"),
 		},
 	},
 	{

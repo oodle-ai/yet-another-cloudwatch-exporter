@@ -32,9 +32,15 @@ var ecCluster = &model.TaggedResource{
 	Namespace: "AWS/ElastiCache",
 }
 
+var ecReplicationGroup = &model.TaggedResource{
+	ARN:       "arn:aws:elasticache:eu-east-1:123456789012:replicationgroup:test-cluster",
+	Namespace: "AWS/ElastiCache",
+}
+
 var ecResources = []*model.TaggedResource{
 	ecServerless,
 	ecCluster,
+	ecReplicationGroup,
 }
 
 func TestAssociatorEC(t *testing.T) {
@@ -83,6 +89,55 @@ func TestAssociatorEC(t *testing.T) {
 			},
 			expectedSkip:     false,
 			expectedResource: ecCluster,
+		},
+		{
+			name: "should match with CacheClusterId and CacheNodeId dimensions",
+			args: args{
+				dimensionRegexps: config.SupportedServices.GetService("AWS/ElastiCache").ToModelDimensionsRegexp(),
+				resources:        ecResources,
+				metric: &model.Metric{
+					MetricName: "DatabaseMemoryUsagePercentage",
+					Namespace:  "AWS/ElastiCache",
+					Dimensions: []model.Dimension{
+						{Name: "CacheClusterId", Value: "test-cluster-0001-001"},
+						{Name: "CacheNodeId", Value: "0001"},
+					},
+				},
+			},
+			expectedSkip:     false,
+			expectedResource: ecCluster,
+		},
+		{
+			name: "should match with ReplicationGroupId dimension",
+			args: args{
+				dimensionRegexps: config.SupportedServices.GetService("AWS/ElastiCache").ToModelDimensionsRegexp(),
+				resources:        ecResources,
+				metric: &model.Metric{
+					MetricName: "DatabaseCapacityUsageCountedForEvictPercentage",
+					Namespace:  "AWS/ElastiCache",
+					Dimensions: []model.Dimension{
+						{Name: "ReplicationGroupId", Value: "test-cluster"},
+					},
+				},
+			},
+			expectedSkip:     false,
+			expectedResource: ecReplicationGroup,
+		},
+		{
+			name: "should skip with unmatched ReplicationGroupId dimension",
+			args: args{
+				dimensionRegexps: config.SupportedServices.GetService("AWS/ElastiCache").ToModelDimensionsRegexp(),
+				resources:        ecResources,
+				metric: &model.Metric{
+					MetricName: "DatabaseCapacityUsageCountedForEvictPercentage",
+					Namespace:  "AWS/ElastiCache",
+					Dimensions: []model.Dimension{
+						{Name: "ReplicationGroupId", Value: "test-unmatched-cluster"},
+					},
+				},
+			},
+			expectedSkip:     true,
+			expectedResource: nil,
 		},
 		{
 			name: "should skip with unmatched CacheClusterId dimension",
