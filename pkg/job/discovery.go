@@ -70,10 +70,25 @@ var defaultStatisticsForLatencyMetric = []string{
 	"p99",
 }
 
+// latencyMetricNameSuffixes are the metric name suffixes that get
+// percentiles. AWS names request and run times in different ways (ALB
+// TargetResponseTime, Step Functions ExecutionTime), and an average of a
+// time hides its slow tail. The list does not include all names that end in
+// "Time", because many of them (EBS VolumeIdleTime, OpenSearch
+// JVMGCOldCollectionTime) are totals. A percentile of a total tells little,
+// and each percentile adds one billed GetMetricData metric for each series.
+var latencyMetricNameSuffixes = []string{
+	"Latency",
+	"Duration",
+	"ResponseTime",
+	"ExecutionTime",
+}
+
 func getStatistics(cwMetric *model.Metric) []string {
-	if strings.HasSuffix(cwMetric.MetricName, "Latency") ||
-		strings.HasSuffix(cwMetric.MetricName, "Duration") {
-		return defaultStatisticsForLatencyMetric
+	for _, suffix := range latencyMetricNameSuffixes {
+		if strings.HasSuffix(cwMetric.MetricName, suffix) {
+			return defaultStatisticsForLatencyMetric
+		}
 	}
 
 	return defaultStatistics
