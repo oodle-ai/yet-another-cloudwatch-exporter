@@ -45,6 +45,13 @@ type DiscoveryJob struct {
 	DimensionsRegexps           []DimensionsRegexp
 	DedupeResourceMetrics       bool
 	IncludeAllMetrics           bool
+	// Delay and Length, in seconds, set the time window of each metric that
+	// IncludeAllMetrics adds, that is, each metric without an entry in
+	// Metrics. The window is [now-Delay-Length, now-Delay). Zero keeps the
+	// default (300 for Delay, 600 for Length). A caller that pulls more
+	// often than every 5 minutes can then ask for newer data.
+	Delay  int64
+	Length int64
 	// KeepQuery, when it is set, tells for each metric and statistic if
 	// discovery requests it with GetMetricData. Discovery removes the other
 	// queries before it makes the batches, so a removed query costs nothing

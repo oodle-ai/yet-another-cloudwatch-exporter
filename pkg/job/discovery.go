@@ -84,6 +84,25 @@ var latencyMetricNameSuffixes = []string{
 	"ExecutionTime",
 }
 
+// metricWindow is the time window that discovery asks for, in seconds.
+type metricWindow struct {
+	length int64
+	delay  int64
+}
+
+// includedMetricWindow gives the window of the metrics that
+// IncludeAllMetrics adds. A zero field of the job keeps its default.
+func includedMetricWindow(job model.DiscoveryJob) metricWindow {
+	window := metricWindow{length: defaultDiscoveryJobLength, delay: defaultDiscoveryJobDelay}
+	if job.Length > 0 {
+		window.length = job.Length
+	}
+	if job.Delay > 0 {
+		window.delay = job.Delay
+	}
+	return window
+}
+
 func getStatistics(cwMetric *model.Metric) []string {
 	for _, suffix := range latencyMetricNameSuffixes {
 		if strings.HasSuffix(cwMetric.MetricName, suffix) {
@@ -180,6 +199,7 @@ func getMetricDataForQueries(
 			hasSearchTags,
 			discoveryJob.DedupeResourceMetrics,
 			discoveryJob.IncludeAllMetrics,
+			includedMetricWindow(discoveryJob),
 			metricNameResourceToMetricMap,
 			globalResource,
 		)
@@ -242,6 +262,7 @@ func getFilteredMetricDatas(
 	hasSearchTags bool,
 	dedupeResourceMetrics bool,
 	includeAllMetrics bool,
+	includedWindow metricWindow,
 	metricNameResourceToMetricMap map[string]map[*model.TaggedResource][]*metricInfo,
 	globalResource *model.TaggedResource,
 ) []*model.CloudwatchData {
@@ -262,8 +283,8 @@ func getFilteredMetricDatas(
 				Name:       cwMetric.MetricName,
 				Statistics: getStatistics(cwMetric),
 				Period:     defaultDiscoveryJobPeriod,
-				Length:     defaultDiscoveryJobLength,
-				Delay:      defaultDiscoveryJobDelay,
+				Length:     includedWindow.length,
+				Delay:      includedWindow.delay,
 			}
 		}
 
