@@ -445,6 +445,7 @@ func Test_getFilteredMetricDatas(t *testing.T) {
 				false, // hasSearchTags
 				false, // dedupResourceMetrics
 				false, // includeAllMetrics
+				metricWindow{length: defaultDiscoveryJobLength, delay: defaultDiscoveryJobDelay},
 				metricNameResourceToMetricMap,
 				globalResource,
 			)
