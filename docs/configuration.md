@@ -94,6 +94,7 @@ roles:
 # List of Key/Value pairs to use for tag filtering (all must match). 
 # The key is the AWS Tag key and is case-sensitive  
 # The value will be treated as a regex
+# Set negate: true on a pair to exclude the resources that match it
 searchTags:
   [ - <search_tags_config> ... ]
 
@@ -371,6 +372,19 @@ searchTags:
   - key: env
     value: production
 ```
+
+Set `negate: true` to exclude resources. A negated tag passes a resource that does not have the key, or whose value does not match the regex. Include and negated tags must all pass. This example pulls the production resources, but not the resources that have the tag `monitoring=exclude`:
+
+```yaml
+searchTags:
+  - key: env
+    value: production
+  - key: monitoring
+    value: ^exclude$
+    negate: true
+```
+
+> Note: A job with search tags pulls only the metrics of discovered resources. The Resource Groups Tagging API discovers only resources that have, or had, a tag. Thus a job with only negated tags does not pull the metrics of resources that never had a tag, also when the key is absent on them. If no resource passes the filter, the job pulls no metrics.
 
 ### `custom_tags_config`
 

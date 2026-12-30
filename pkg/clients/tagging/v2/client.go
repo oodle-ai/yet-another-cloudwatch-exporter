@@ -92,6 +92,12 @@ func (c client) GetResources(ctx context.Context, job model.DiscoveryJob, region
 				// We can't take a pointer to any fields from loop variable or the pointer will always be the same and this logic will be broken.
 				st := job.SearchTags[i]
 
+				// A negated tag also passes resources that do not have the key,
+				// so its key must not narrow the request.
+				if st.Negate {
+					continue
+				}
+
 				// AWS's GetResources has a TagFilter option which matches the semantics of our SearchTags where all filters must match
 				// Their value matching implementation is different though so instead of mapping the Key and Value we only map the Keys.
 				// Their API docs say, "If you don't specify a value for a key, the response returns all resources that are tagged with that key, with any or no value."

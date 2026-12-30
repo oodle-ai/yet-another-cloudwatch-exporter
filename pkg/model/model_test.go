@@ -168,6 +168,57 @@ func Test_FilterThroughTags(t *testing.T) {
 			},
 			result: true,
 		},
+		{
+			testName:     "negated tag passes a resource without the key",
+			resourceTags: []Tag{{Key: "Name", Value: "api"}},
+			filterTags:   []SearchTag{{Key: "datadog", Value: regexp.MustCompile("^exclude$"), Negate: true}},
+			result:       true,
+		},
+		{
+			testName:     "negated tag passes a resource without tags",
+			resourceTags: []Tag{},
+			filterTags:   []SearchTag{{Key: "datadog", Value: regexp.MustCompile("^exclude$"), Negate: true}},
+			result:       true,
+		},
+		{
+			testName:     "negated tag passes a resource with another value",
+			resourceTags: []Tag{{Key: "datadog", Value: "monitored"}},
+			filterTags:   []SearchTag{{Key: "datadog", Value: regexp.MustCompile("^exclude$"), Negate: true}},
+			result:       true,
+		},
+		{
+			testName:     "negated tag refuses a resource with the matching value",
+			resourceTags: []Tag{{Key: "Name", Value: "runner"}, {Key: "datadog", Value: "exclude"}},
+			filterTags:   []SearchTag{{Key: "datadog", Value: regexp.MustCompile("^exclude$"), Negate: true}},
+			result:       false,
+		},
+		{
+			testName:     "include and negated tags must both pass",
+			resourceTags: []Tag{{Key: "env", Value: "prod"}, {Key: "datadog", Value: "exclude"}},
+			filterTags: []SearchTag{
+				{Key: "env", Value: regexp.MustCompile("^prod$")},
+				{Key: "datadog", Value: regexp.MustCompile("^exclude$"), Negate: true},
+			},
+			result: false,
+		},
+		{
+			testName:     "include tag passes and negated tag key is absent",
+			resourceTags: []Tag{{Key: "env", Value: "prod"}},
+			filterTags: []SearchTag{
+				{Key: "env", Value: regexp.MustCompile("^prod$")},
+				{Key: "datadog", Value: regexp.MustCompile("^exclude$"), Negate: true},
+			},
+			result: true,
+		},
+		{
+			testName:     "include tag still refuses a resource without the key",
+			resourceTags: []Tag{{Key: "datadog", Value: "monitored"}},
+			filterTags: []SearchTag{
+				{Key: "env", Value: regexp.MustCompile("^prod$")},
+				{Key: "datadog", Value: regexp.MustCompile("^exclude$"), Negate: true},
+			},
+			result: false,
+		},
 	}
 
 	for _, tc := range testCases {
