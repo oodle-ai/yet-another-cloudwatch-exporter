@@ -112,6 +112,11 @@ type Tag struct {
 type SearchTag struct {
 	Key   string
 	Value *regexp.Regexp
+	// Negate inverts the match: the resource passes when it does not have
+	// the key, or when the value of the key does not match Value. This lets
+	// a job exclude resources by tag, for example a tag that marks
+	// short-lived instances that must not be pulled.
+	Negate bool
 }
 
 type Dimension struct {
@@ -246,29 +251,26 @@ type TaggedResource struct {
 	Tags []Tag
 }
 
-// FilterThroughTags returns true if all filterTags match
-// with tags of the TaggedResource, returns false otherwise.
+// FilterThroughTags returns true if the resource passes all filterTags,
+// returns false otherwise. A tag without Negate passes when the resource
+// has the key and its value matches. A tag with Negate passes when that
+// is not true.
 func (r TaggedResource) FilterThroughTags(filterTags []SearchTag) bool {
-	if len(filterTags) == 0 {
-		return true
-	}
-
-	tagFilterMatches := 0
-
-	for _, resourceTag := range r.Tags {
-		for _, filterTag := range filterTags {
-			if resourceTag.Key == filterTag.Key {
-				if !filterTag.Value.MatchString(resourceTag.Value) {
-					return false
-				}
-				// A resource needs to match all SearchTags to be returned, so we track the number of tag filter
-				// matches to ensure it matches the number of tag filters at the end
-				tagFilterMatches++
-			}
+	for _, filterTag := range filterTags {
+		if r.matchesTag(filterTag) == filterTag.Negate {
+			return false
 		}
 	}
+	return true
+}
 
-	return tagFilterMatches == len(filterTags)
+func (r TaggedResource) matchesTag(filterTag SearchTag) bool {
+	for _, resourceTag := range r.Tags {
+		if resourceTag.Key == filterTag.Key {
+			return filterTag.Value.MatchString(resourceTag.Value)
+		}
+	}
+	return false
 }
 
 // MetricTags returns a list of tags built from the tags of

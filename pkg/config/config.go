@@ -43,6 +43,8 @@ type ExportedTagsOnMetrics map[string][]string
 type Tag struct {
 	Key   string `yaml:"key"`
 	Value string `yaml:"value"`
+	// Negate is used only in searchTags. See model.SearchTag.
+	Negate bool `yaml:"negate"`
 }
 
 type JobLevelMetricFields struct {
@@ -479,8 +481,9 @@ func toModelSearchTags(tags []Tag) []model.SearchTag {
 		// This should never panic as long as regex validation continues to happen before model mapping
 		r := regexp.MustCompile(t.Value)
 		ret = append(ret, model.SearchTag{
-			Key:   t.Key,
-			Value: r,
+			Key:    t.Key,
+			Value:  r,
+			Negate: t.Negate,
 		})
 	}
 	return ret
